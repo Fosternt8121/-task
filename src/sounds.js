@@ -1,4 +1,3 @@
-// Простые звуки через Web Audio API — без внешних файлов
 let ctx = null
 
 function getCtx() {
@@ -22,9 +21,7 @@ function playTone(freq, duration = 0.15, type = 'sine', volume = 0.15) {
     osc.start()
     gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration)
     osc.stop(c.currentTime + duration)
-  } catch (e) {
-    // игнорируем, если браузер блокирует звук
-  }
+  } catch (e) {}
 }
 
 export function playDone() {

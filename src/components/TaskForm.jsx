@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { addTask } from '../db'
 import { TASK_TYPES, HORIZONS } from '../constants'
+import CustomSelect from './CustomSelect'
+
+const horizonOptions = Object.entries(HORIZONS).map(([value, label]) => ({ value, label }))
+const typeOptions = Object.entries(TASK_TYPES).map(([value, label]) => ({ value, label }))
 
 export default function TaskForm() {
   const [title, setTitle] = useState('')
@@ -33,16 +37,18 @@ export default function TaskForm() {
         onChange={e => setTitle(e.target.value)}
       />
       <div className="form-row">
-        <select className="input" value={horizon} onChange={e => setHorizon(e.target.value)}>
-          {Object.entries(HORIZONS).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </select>
-        <select className="input" value={taskType} onChange={e => setTaskType(e.target.value)}>
-          {Object.entries(TASK_TYPES).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </select>
+        <CustomSelect
+          value={horizon}
+          onChange={setHorizon}
+          options={horizonOptions}
+          placeholder="Горизонт"
+        />
+        <CustomSelect
+          value={taskType}
+          onChange={setTaskType}
+          options={typeOptions}
+          placeholder="Тип задачи"
+        />
         <input
           className="input input-min"
           type="number"

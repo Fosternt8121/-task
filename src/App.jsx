@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, initHero } from './db'
+import Advice from './components/Advice'
 import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
 import Retrospective from './components/Retrospective'
@@ -43,7 +44,10 @@ export default function App() {
               <span>{hero.xp} / {hero.xpNext} XP</span>
             </div>
             <div className="bar">
-              <div className="bar-fill bar-xp" style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }} />
+              <div
+                className="bar-fill bar-xp"
+                style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }}
+              />
             </div>
           </div>
 
@@ -53,7 +57,10 @@ export default function App() {
               <span>{hero.stamina} / {hero.maxStamina}</span>
             </div>
             <div className="bar">
-              <div className="bar-fill bar-stamina" style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }} />
+              <div
+                className="bar-fill bar-stamina"
+                style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }}
+              />
             </div>
           </div>
 
@@ -69,10 +76,16 @@ export default function App() {
       )}
 
       <nav className="tabs">
-        <button className={`tab ${tab === 'tasks' ? 'tab-active' : ''}`} onClick={() => setTab('tasks')}>
+        <button
+          className={`tab ${tab === 'tasks' ? 'tab-active' : ''}`}
+          onClick={() => setTab('tasks')}
+        >
           Задачи
         </button>
-        <button className={`tab ${tab === 'retro' ? 'tab-active' : ''}`} onClick={() => setTab('retro')}>
+        <button
+          className={`tab ${tab === 'retro' ? 'tab-active' : ''}`}
+          onClick={() => setTab('retro')}
+        >
           Аналитика
         </button>
       </nav>
@@ -80,6 +93,7 @@ export default function App() {
       <main className="content">
         {tab === 'tasks' && (
           <>
+            <Advice />
             <TaskForm />
             <TaskList />
           </>

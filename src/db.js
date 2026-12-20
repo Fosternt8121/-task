@@ -2,10 +2,32 @@ import Dexie from 'dexie'
 
 export const db = new Dexie('TaskAnalyticsDB')
 
-db.version(2).stores({
+db.version(3).stores({
   tasks: '++id, status, horizon, taskType, failureReason, dueDate, createdAt',
   hero: 'id'
 })
+
+export const TITLES = [
+  { min: 1, name: 'Новичок' },
+  { min: 5, name: 'Ученик' },
+  { min: 10, name: 'Практик' },
+  { min: 15, name: 'Мастер фокуса' },
+  { min: 20, name: 'Архитектор времени' },
+  { min: 30, name: 'Легенда' }
+]
+
+export function getTitle(level) {
+  return [...TITLES].reverse().find(t => level >= t.min)?.name || 'Новичок'
+}
+
+export const ACHIEVEMENTS = [
+  { code: 'first_step', label: 'Первый шаг', desc: 'Закрыть первую задачу' },
+  { code: 'streak_7', label: '7 дней подряд', desc: 'Стрик 7 дней' },
+  { code: 'honest_10', label: 'Честный', desc: '10 провалов с указанной причиной' },
+  { code: 'accurate', label: 'Точный расчёт', desc: 'Оценка и факт совпали (разница ≤10%)' },
+  { code: 'hardworker', label: 'Трудоголик', desc: '50 выполненных задач' },
+  { code: 'self_critic', label: 'Самокритик', desc: '5 провалов «Переоценил силы»' }
+]
 
 export async function initHero() {
   const hero = await db.hero.get(1)
@@ -13,6 +35,7 @@ export async function initHero() {
     await db.hero.put({
       id: 1,
       level: 1,
+      title: 'Новичок',
       xp: 0,
       xpNext: 100,
       stamina: 100,
@@ -20,12 +43,56 @@ export async function initHero() {
       stats: { intellect: 1, discipline: 1, agility: 1 },
       inventory: [],
       streak: 0,
-      lastActiveDate: null
+      lastActiveDate: null,
+      achievements: [],
+      dailyQuests: null,
+      weeklyGoal: null
     })
   }
 }
 
+function todayKey() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function weekKey() {
+  const d = new Date()
+  const day = d.getDay() || 7
+  d.setDate(d.getDate() - day + 1)
+  return d.toISOString().slice(0, 10)
+}
+
+export async function ensureDailyQuests() {
+  const hero = await db.hero.get(1)
+  if (!hero) return
+  const today = todayKey()
+  if (hero.dailyQuests?.date === today) return
+
+  const templates = [
+    { id: 'q_done_2', label: 'Закрой 2 задачи', type: 'done', target: 2, xp: 50, stat: 'discipline' },
+    { id: 'q_deep_1', label: 'Сделай 1 глубокую задачу', type: 'deep', target: 1, xp: 40, stat: 'intellect' },
+    { id: 'q_no_fail', label: 'Не завали ни одной задачи', type: 'nofail', target: 1, xp: 30, stat: 'agility' },
+    { id: 'q_time_60', label: 'Потрать 60 минут на задачи', type: 'minutes', target: 60, xp: 45, stat: 'discipline' }
+  ]
+  const shuffled = templates.sort(() => Math.random() - 0.5).slice(0, 3)
+  await db.hero.update(1, {
+    dailyQuests: {
+      date: today,
+      items: shuffled.map(q => ({ ...q, progress: 0, done: false }))
+    }
+  })
+}
+
+export async function addAchievement(code) {
+  const hero = await db.hero.get(1)
+  if (!hero) return
+  if (!hero.achievements.includes(code)) {
+    await db.hero.update(1, { achievements: [...hero.achievements, code] })
+  }
+}
+
 export async function rewardHero(task) {
+  await ensureDailyQuests()
   const hero = await db.hero.get(1)
   if (!hero) return
 
@@ -53,29 +120,72 @@ export async function rewardHero(task) {
   const inventory = [...hero.inventory]
   const drops = ['☕ Кофе', '⚡ Энергетик', '📜 Свиток мудрости', '🛡 Амулет фокуса', '💎 Кристалл времени']
   if (Math.random() < 0.3) {
-    const item = drops[Math.floor(Math.random() * drops.length)]
-    inventory.push({ name: item, date: new Date().toISOString() })
+    inventory.push({ name: drops[Math.floor(Math.random() * drops.length)], date: new Date().toISOString() })
   }
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayKey()
   let streak = hero.streak
   if (hero.lastActiveDate !== today) streak += 1
 
+  // Обновление дневных квестов
+  const quests = hero.dailyQuests ? JSON.parse(JSON.stringify(hero.dailyQuests)) : null
+  if (quests) {
+    quests.items = quests.items.map(q => {
+      if (q.done) return q
+      let progress = q.progress
+      if (q.type === 'done') progress += 1
+      if (q.type === 'deep' && task.taskType === 'deep_work') progress += 1
+      if (q.type === 'minutes') progress += Math.round(task.actualMinutes || task.estimatedMinutes || 0)
+      const done = progress >= q.target
+      if (done) {
+        xp += q.xp
+        if (q.stat) stats[q.stat] += 1
+      }
+      return { ...q, progress: Math.min(progress, q.target), done }
+    })
+  }
+
+  const weeklyGoal = hero.weeklyGoal ? { ...hero.weeklyGoal } : null
+  if (weeklyGoal && weeklyGoal.week === weekKey()) {
+    weeklyGoal.progress = (weeklyGoal.progress || 0) + 1
+  }
+
   await db.hero.update(1, {
     level,
+    title: getTitle(level),
     xp,
     xpNext,
     stats,
     inventory,
     stamina: Math.max(0, hero.stamina - staminaCost + 20),
     streak,
-    lastActiveDate: today
+    lastActiveDate: today,
+    dailyQuests: quests,
+    weeklyGoal
   })
+
+  // Ачивки
+  if (hero.achievements.length === 0) await addAchievement('first_step')
+  if (streak >= 7) await addAchievement('streak_7')
+  if (task.estimatedMinutes && task.actualMinutes) {
+    const diff = Math.abs(task.estimatedMinutes - task.actualMinutes)
+    if (diff <= task.estimatedMinutes * 0.1) await addAchievement('accurate')
+  }
+  const doneCount = (await db.tasks.where('status').equals('done').count()) + 1
+  if (doneCount >= 50) await addAchievement('hardworker')
 }
 
-export async function punishHero() {
+export async function punishHero(reasonCode) {
   const hero = await db.hero.get(1)
   if (!hero) return
+
+  const failedCount = await db.tasks.where('status').equals('failed').count()
+  if (failedCount >= 10) await addAchievement('honest_10')
+  if (reasonCode === 'overestimated') {
+    const over = await db.tasks.where('failureReason').equals('overestimated').count()
+    if (over >= 5) await addAchievement('self_critic')
+  }
+
   await db.hero.update(1, {
     stamina: Math.max(0, hero.stamina - 15),
     streak: 0

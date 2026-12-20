@@ -15,8 +15,11 @@ export default function Advice() {
   if (!top) {
     return (
       <div className="advice">
-        <div className="advice-title">💡 Совет</div>
-        <p>Начни с одной задачи. Когда закроешь или завалишь — получишь персональный разбор причин и рекомендации.</p>
+        <div className="advice-title">💡 Совет дня</div>
+        <p>
+          Начни с одной задачи. Когда закроешь или завалишь — получишь персональный
+          разбор причин и рекомендации.
+        </p>
       </div>
     )
   }
@@ -29,8 +32,8 @@ export default function Advice() {
     <div className="advice">
       <div className="advice-title">💡 Совет дня</div>
       <p>
-        Ты чаще всего заваливаешь задачи по причине <strong>«{reason}»</strong> ({count} раз).
-        Попробуй:
+        Ты чаще всего заваливаешь задачи по причине{' '}
+        <strong>«{reason}»</strong> ({count} раз). Попробуй:
       </p>
       <ul>
         {solutions.map(s => (

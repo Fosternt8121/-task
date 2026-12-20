@@ -48,7 +48,10 @@ export default function App() {
               <span>{hero.xp} / {hero.xpNext} XP</span>
             </div>
             <div className="bar">
-              <div className="bar-fill bar-xp" style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }} />
+              <div
+                className="bar-fill bar-xp"
+                style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }}
+              />
             </div>
           </div>
 
@@ -58,7 +61,10 @@ export default function App() {
               <span>{hero.stamina} / {hero.maxStamina}</span>
             </div>
             <div className="bar">
-              <div className="bar-fill bar-stamina" style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }} />
+              <div
+                className="bar-fill bar-stamina"
+                style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }}
+              />
             </div>
           </div>
 

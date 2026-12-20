@@ -2,11 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const repoName = process.env.GITHUB_REPOSITORY
-  ? process.env.GITHUB_REPOSITORY.split('/')[1]
-  : ''
-
-export default defineConfig(({ command }) => ({
+export default defineConfig({
   base: '/-task/',
   plugins: [
     react(),
@@ -19,7 +15,7 @@ export default defineConfig(({ command }) => ({
         short_name: 'TaskAnalytics',
         description: 'Планирование задач и анализ причин провала',
         theme_color: '#6366f1',
-        background_color: '#1a1a1a',
+        background_color: '#0b0c10',
         display: 'standalone',
         start_url: '.',
         icons: [
@@ -32,4 +28,4 @@ export default defineConfig(({ command }) => ({
       }
     })
   ]
-}))
+})

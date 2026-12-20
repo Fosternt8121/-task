@@ -633,6 +633,15 @@ textarea.input {
 .advice ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-dim); }
 .advice li { margin-bottom: 4px; }
 
+.advice-streak {
+  margin-top: 8px !important;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 13px;
+  color: var(--warning) !important;
+  font-weight: 600;
+}
+
 /* ===== Quests / Goal / Achievements ===== */
 .quests-title,
 .goal-title,
@@ -681,6 +690,12 @@ textarea.input {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 10px;
+}
+
+@media (min-width: 800px) {
+  .achievements-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 .ach-item {

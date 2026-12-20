@@ -40,7 +40,6 @@ export default function Retrospective() {
   const failed = tasks.filter(t => t.status === 'failed')
   const planned = tasks.filter(t => t.status === 'planned')
 
-  // 1. Кольцевая диаграмма статусов
   const statusData = {
     labels: ['Выполнено', 'Провалено', 'В плане'],
     datasets: [
@@ -64,7 +63,6 @@ export default function Retrospective() {
     }
   }
 
-  // 2. Причины провалов
   const reasonCounts = {}
   failed.forEach(t => {
     reasonCounts[t.failureReason] = (reasonCounts[t.failureReason] || 0) + 1
@@ -87,9 +85,7 @@ export default function Retrospective() {
   }
 
   const barOptions = {
-    plugins: {
-      legend: { display: false }
-    },
+    plugins: { legend: { display: false } },
     scales: {
       x: {
         ticks: { color: chartTextColor, font: { size: 11 } },
@@ -102,7 +98,6 @@ export default function Retrospective() {
     }
   }
 
-  // 3. Провалы по типам задач
   const typeCounts = {}
   failed.forEach(t => {
     typeCounts[t.taskType] = (typeCounts[t.taskType] || 0) + 1
@@ -122,14 +117,14 @@ export default function Retrospective() {
     ]
   }
 
-  // 4. Оценка vs Факт
   const scatterPoints = done
     .filter(t => t.estimatedMinutes && t.actualMinutes)
-    .map(t => ({ x: t.estimatedMinutes, y: t.actualMinutes }))
+    .map(t => ({ x: Number(t.estimatedMinutes), y: Number(t.actualMinutes) }))
 
   const maxVal = Math.max(
     60,
-    ...scatterPoints.flatMap(p => [p.x, p.y])
+    ...scatterPoints.flatMap(p => [p.x, p.y]),
+    1
   ) * 1.1
 
   const scatterData = {
@@ -142,7 +137,7 @@ export default function Retrospective() {
         pointHoverRadius: 8
       },
       {
-        label: 'Идеал (оценка = факт)',
+        label: 'Идеал',
         data: [{ x: 0, y: 0 }, { x: maxVal, y: maxVal }],
         borderColor: '#6366f1',
         borderDash: [6, 6],
@@ -176,21 +171,20 @@ export default function Retrospective() {
     }
   }
 
-  // 5. Радар героя
+  const statsSafe = hero?.stats || { intellect: 1, discipline: 1, agility: 1 }
+
   const radarData = {
-    labels: ['🧠 Интеллект', '⚔️ Дисциплина', '⚡ Ловкость', '🔥 Стрик', '🏆 Уровень'],
+    labels: ['Интеллект', 'Дисциплина', 'Ловкость', 'Стрик', 'Уровень'],
     datasets: [
       {
         label: 'Герой',
-        data: hero
-          ? [
-              hero.stats.intellect,
-              hero.stats.discipline,
-              hero.stats.agility,
-              hero.streak + 1,
-              hero.level
-            ]
-          : [1, 1, 1, 1, 1],
+        data: [
+          statsSafe.intellect || 1,
+          statsSafe.discipline || 1,
+          statsSafe.agility || 1,
+          (hero?.streak || 0) + 1,
+          hero?.level || 1
+        ],
         backgroundColor: 'rgba(99, 102, 241, 0.25)',
         borderColor: '#6366f1',
         borderWidth: 2,
@@ -202,9 +196,7 @@ export default function Retrospective() {
   }
 
   const radarOptions = {
-    plugins: {
-      legend: { display: false }
-    },
+    plugins: { legend: { display: false } },
     scales: {
       r: {
         angleLines: { color: chartGridColor },
@@ -216,7 +208,6 @@ export default function Retrospective() {
     }
   }
 
-  // 6. Активность по дням (последние 7 дней)
   const last7 = []
   for (let i = 6; i >= 0; i--) {
     const d = new Date()
@@ -270,7 +261,9 @@ export default function Retrospective() {
       <div className="chart-grid">
         <div className="chart-card">
           <h3>Статусы задач</h3>
-          {tasks.length === 0 ? <p className="chart-empty">Нет данных</p> : <Doughnut data={statusData} options={doughnutOptions} />}
+          {tasks.length === 0
+            ? <p className="chart-empty">Нет данных</p>
+            : <Doughnut data={statusData} options={doughnutOptions} />}
         </div>
 
         <div className="chart-card">

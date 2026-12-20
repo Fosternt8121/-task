@@ -25,40 +25,55 @@ export default function TaskForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 8, marginBottom: 24 }}>
+    <form className="task-form" onSubmit={handleSubmit}>
       <input
-        placeholder="Название задачи"
+        className="input input-title"
+        placeholder="Что нужно сделать?"
         value={title}
         onChange={e => setTitle(e.target.value)}
-        style={{ padding: 8 }}
       />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <select value={horizon} onChange={e => setHorizon(e.target.value)}>
+
+      <div className="form-row">
+        <select
+          className="input"
+          value={horizon}
+          onChange={e => setHorizon(e.target.value)}
+        >
           {Object.entries(HORIZONS).map(([k, v]) => (
             <option key={k} value={k}>{v}</option>
           ))}
         </select>
-        <select value={taskType} onChange={e => setTaskType(e.target.value)}>
+
+        <select
+          className="input"
+          value={taskType}
+          onChange={e => setTaskType(e.target.value)}
+        >
           {Object.entries(TASK_TYPES).map(([k, v]) => (
             <option key={k} value={k}>{v}</option>
           ))}
         </select>
+
         <input
+          className="input input-min"
           type="number"
           min="0"
           value={estimatedMinutes}
           onChange={e => setEstimatedMinutes(e.target.value)}
-          placeholder="Оценка, мин"
-          style={{ width: 120, padding: 8 }}
+          placeholder="Мин"
         />
+
         <input
+          className="input input-date"
           type="date"
           value={dueDate}
           onChange={e => setDueDate(e.target.value)}
-          style={{ padding: 8 }}
         />
       </div>
-      <button type="submit" style={{ padding: 10 }}>Добавить задачу</button>
+
+      <button className="btn btn-primary" type="submit">
+        Добавить задачу
+      </button>
     </form>
   )
 }

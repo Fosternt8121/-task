@@ -17,8 +17,14 @@
   --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
 
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -34,7 +40,7 @@ body {
   padding: 32px 20px 80px;
 }
 
-/* Header */
+/* ===== Header ===== */
 .header {
   display: flex;
   justify-content: space-between;
@@ -47,7 +53,7 @@ body {
   font-size: 28px;
   font-weight: 800;
   margin: 0 0 4px;
-  background: linear-gradient(135deg, #fff 0%, #9aa0ae 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #9aa0ae 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -68,7 +74,7 @@ body {
   white-space: nowrap;
 }
 
-/* Hero Card */
+/* ===== Hero Card ===== */
 .hero-card {
   background: linear-gradient(145deg, #16181d, #12141a);
   border: 1px solid var(--border);
@@ -187,7 +193,7 @@ body {
   color: #c7d2fe;
 }
 
-/* Tabs */
+/* ===== Tabs ===== */
 .tabs {
   display: inline-flex;
   gap: 4px;
@@ -210,7 +216,9 @@ body {
   transition: all var(--transition);
 }
 
-.tab:hover { color: var(--text); }
+.tab:hover {
+  color: var(--text);
+}
 
 .tab-active {
   background: var(--primary);
@@ -218,7 +226,7 @@ body {
   box-shadow: 0 2px 10px rgba(99, 102, 241, 0.4);
 }
 
-/* Forms & Inputs */
+/* ===== Forms & Inputs ===== */
 .task-form {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -227,6 +235,7 @@ body {
   display: grid;
   gap: 12px;
   margin-bottom: 24px;
+  animation: fadeIn 0.3s ease;
 }
 
 .input {
@@ -239,6 +248,7 @@ body {
   width: 100%;
   outline: none;
   transition: border-color var(--transition), box-shadow var(--transition);
+  font-family: inherit;
 }
 
 .input:focus {
@@ -246,7 +256,14 @@ body {
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
 }
 
-.input-title { font-size: 15px; padding: 12px; }
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input-title {
+  font-size: 15px;
+  padding: 12px;
+}
 
 .form-row {
   display: flex;
@@ -254,11 +271,19 @@ body {
   flex-wrap: wrap;
 }
 
-.form-row > * { flex: 1 1 120px; }
-.input-min { flex: 0 1 100px; }
-.input-date { flex: 0 1 150px; }
+.form-row > * {
+  flex: 1 1 120px;
+}
 
-/* Buttons */
+.input-min {
+  flex: 0 1 100px;
+}
+
+.input-date {
+  flex: 0 1 160px;
+}
+
+/* ===== Buttons ===== */
 .btn {
   cursor: pointer;
   border: 1px solid var(--border);
@@ -270,6 +295,7 @@ body {
   border-radius: var(--radius-sm);
   transition: all var(--transition);
   user-select: none;
+  font-family: inherit;
 }
 
 .btn:hover:not(:disabled) {
@@ -279,6 +305,11 @@ body {
 
 .btn:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .btn:disabled {
@@ -329,7 +360,7 @@ body {
   background: rgba(255, 255, 255, 0.05);
 }
 
-/* Task list */
+/* ===== Task List ===== */
 .task-list {
   list-style: none;
   padding: 0;
@@ -382,9 +413,20 @@ body {
   letter-spacing: 0.4px;
 }
 
-.badge-planned { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; }
-.badge-done { background: rgba(16, 185, 129, 0.15); color: #34d399; }
-.badge-failed { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+.badge-planned {
+  background: rgba(99, 102, 241, 0.15);
+  color: #a5b4fc;
+}
+
+.badge-done {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+.badge-failed {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
 
 .task-meta {
   font-size: 12px;
@@ -424,7 +466,7 @@ body {
   font-size: 12px;
 }
 
-/* Empty */
+/* ===== Empty ===== */
 .empty {
   text-align: center;
   padding: 48px 16px;
@@ -443,8 +485,145 @@ body {
   font-size: 13px;
 }
 
-/* Animations */
+/* ===== Retrospective ===== */
+.retro {
+  display: grid;
+  gap: 20px;
+  animation: fadeIn 0.3s ease;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.1;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-success .stat-value { color: #34d399; }
+.stat-danger .stat-value { color: #f87171; }
+.stat-primary .stat-value { color: #818cf8; }
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-card h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.chart-wide {
+  grid-column: 1 / -1;
+}
+
+.chart-empty {
+  margin: auto;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.recommendations {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+.recommendations h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.rec-item {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.rec-item:first-of-type {
+  border-top: none;
+}
+
+.rec-item strong {
+  font-size: 14px;
+  color: #fca5a5;
+}
+
+.rec-item ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* ===== Animations ===== */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== Mobile ===== */
+@media (max-width: 700px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .header {
+    flex-direction: column;
+  }
+
+  .form-row > * {
+    flex: 1 1 100%;
+  }
 }

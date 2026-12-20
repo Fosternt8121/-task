@@ -1,4 +1,5 @@
 import Dexie from 'dexie'
+import { playLevelUp, playAchievement } from './sounds'
 
 export const db = new Dexie('TaskAnalyticsDB')
 
@@ -29,6 +30,22 @@ export const ACHIEVEMENTS = [
   { code: 'self_critic', label: 'Самокритик', desc: '5 провалов «Переоценил силы»' }
 ]
 
+function todayKey() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function weekKey() {
+  const d = new Date()
+  const day = d.getDay() || 7
+  d.setDate(d.getDate() - day + 1)
+  return d.toISOString().slice(0, 10)
+}
+
+function monthKey() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
 export async function initHero() {
   const hero = await db.hero.get(1)
   if (!hero) {
@@ -46,20 +63,10 @@ export async function initHero() {
       lastActiveDate: null,
       achievements: [],
       dailyQuests: null,
-      weeklyGoal: null
+      weeklyGoal: null,
+      monthlyBoss: null
     })
   }
-}
-
-function todayKey() {
-  return new Date().toISOString().slice(0, 10)
-}
-
-function weekKey() {
-  const d = new Date()
-  const day = d.getDay() || 7
-  d.setDate(d.getDate() - day + 1)
-  return d.toISOString().slice(0, 10)
 }
 
 export async function ensureDailyQuests() {
@@ -74,7 +81,7 @@ export async function ensureDailyQuests() {
     { id: 'q_no_fail', label: 'Не завали ни одной задачи', type: 'nofail', target: 1, xp: 30, stat: 'agility' },
     { id: 'q_time_60', label: 'Потрать 60 минут на задачи', type: 'minutes', target: 60, xp: 45, stat: 'discipline' }
   ]
-  const shuffled = templates.sort(() => Math.random() - 0.5).slice(0, 3)
+  const shuffled = [...templates].sort(() => Math.random() - 0.5).slice(0, 3)
   await db.hero.update(1, {
     dailyQuests: {
       date: today,
@@ -83,16 +90,36 @@ export async function ensureDailyQuests() {
   })
 }
 
+export async function ensureMonthlyBoss() {
+  const hero = await db.hero.get(1)
+  if (!hero) return
+  const mk = monthKey()
+  if (hero.monthlyBoss?.month === mk) return
+
+  const bosses = [
+    { id: 'boss_deep', name: 'Повелитель Глубины', desc: 'Выполни 12 глубоких задач', target: 12, type: 'deep_work', hp: 12, reward: 300 },
+    { id: 'boss_admin', name: 'Бюрократ', desc: 'Закрой 10 административных задач', target: 10, type: 'admin', hp: 10, reward: 250 },
+    { id: 'boss_learn', name: 'Хранитель Знаний', desc: 'Выполни 8 учебных задач', target: 8, type: 'learning', hp: 8, reward: 280 },
+    { id: 'boss_any', name: 'Жнец Хаоса', desc: 'Закрой 25 любых задач', target: 25, type: 'any', hp: 25, reward: 400 }
+  ]
+  const boss = bosses[Math.floor(Math.random() * bosses.length)]
+  await db.hero.update(1, {
+    monthlyBoss: { month: mk, ...boss, defeated: false, progress: 0 }
+  })
+}
+
 export async function addAchievement(code) {
   const hero = await db.hero.get(1)
   if (!hero) return
   if (!hero.achievements.includes(code)) {
     await db.hero.update(1, { achievements: [...hero.achievements, code] })
+    playAchievement()
   }
 }
 
 export async function rewardHero(task) {
   await ensureDailyQuests()
+  await ensureMonthlyBoss()
   const hero = await db.hero.get(1)
   if (!hero) return
 
@@ -109,6 +136,7 @@ export async function rewardHero(task) {
     xp -= xpNext
     level += 1
     xpNext = Math.round(xpNext * 1.4)
+    playLevelUp()
   }
 
   const stats = { ...hero.stats }
@@ -127,7 +155,6 @@ export async function rewardHero(task) {
   let streak = hero.streak
   if (hero.lastActiveDate !== today) streak += 1
 
-  // Обновление дневных квестов
   const quests = hero.dailyQuests ? JSON.parse(JSON.stringify(hero.dailyQuests)) : null
   if (quests) {
     quests.items = quests.items.map(q => {
@@ -150,6 +177,18 @@ export async function rewardHero(task) {
     weeklyGoal.progress = (weeklyGoal.progress || 0) + 1
   }
 
+  let monthlyBoss = hero.monthlyBoss ? JSON.parse(JSON.stringify(hero.monthlyBoss)) : null
+  if (monthlyBoss && !monthlyBoss.defeated) {
+    if (monthlyBoss.type === 'any' || monthlyBoss.type === task.taskType) {
+      monthlyBoss.progress = (monthlyBoss.progress || 0) + 1
+      if (monthlyBoss.progress >= monthlyBoss.target) {
+        monthlyBoss.defeated = true
+        xp += monthlyBoss.reward
+        playLevelUp()
+      }
+    }
+  }
+
   await db.hero.update(1, {
     level,
     title: getTitle(level),
@@ -161,10 +200,10 @@ export async function rewardHero(task) {
     streak,
     lastActiveDate: today,
     dailyQuests: quests,
-    weeklyGoal
+    weeklyGoal,
+    monthlyBoss
   })
 
-  // Ачивки
   if (hero.achievements.length === 0) await addAchievement('first_step')
   if (streak >= 7) await addAchievement('streak_7')
   if (task.estimatedMinutes && task.actualMinutes) {

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { db, updateTask, deleteTask, rewardHero, punishHero } from '../db'
 import { FAILURE_REASONS, HORIZONS, TASK_TYPES } from '../constants'
 
@@ -8,14 +8,44 @@ export default function TaskList() {
   const [failingId, setFailingId] = useState(null)
   const [reason, setReason] = useState('')
   const [actualMinutes, setActualMinutes] = useState('')
+  const [note, setNote] = useState('')
+  const [timerId, setTimerId] = useState(null)
+  const [timeLeft, setTimeLeft] = useState(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerId) clearInterval(timerId)
+    }
+  }, [timerId])
+
+  function startTimer(task) {
+    if (timerId) return
+    const duration = (task.estimatedMinutes || 25) * 60
+    setTimeLeft(duration)
+    const id = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(id)
+          setTimerId(null)
+          setTimeLeft(null)
+          alert('Время вышло! Отметь задачу как выполненную.')
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    setTimerId(id)
+  }
 
   async function markDone(task) {
     await updateTask(task.id, {
       status: 'done',
-      actualMinutes: actualMinutes ? Number(actualMinutes) : task.estimatedMinutes
+      actualMinutes: actualMinutes ? Number(actualMinutes) : task.estimatedMinutes,
+      note: note.trim() || null
     })
     await rewardHero(task)
     setActualMinutes('')
+    setNote('')
   }
 
   async function markFailed(task) {
@@ -23,12 +53,14 @@ export default function TaskList() {
     await updateTask(task.id, {
       status: 'failed',
       failureReason: reason,
-      actualMinutes: actualMinutes ? Number(actualMinutes) : null
+      actualMinutes: actualMinutes ? Number(actualMinutes) : null,
+      note: note.trim() || null
     })
-    await punishHero()
+    await punishHero(reason)
     setFailingId(null)
     setReason('')
     setActualMinutes('')
+    setNote('')
   }
 
   if (tasks.length === 0) {
@@ -65,12 +97,16 @@ export default function TaskList() {
                 value={actualMinutes}
                 onChange={e => setActualMinutes(e.target.value)}
               />
-              <button className="btn btn-success" onClick={() => markDone(task)}>
-                Готово (+XP)
+              <button className="btn btn-success" onClick={() => markDone(task)}>Готово (+XP)</button>
+              <button className="btn" onClick={() => setFailingId(task.id)}>Не вышло</button>
+              <button className="btn" onClick={() => startTimer(task)} disabled={!!timerId}>
+                {timerId ? 'Таймер идёт...' : '⏱ 25 мин'}
               </button>
-              <button className="btn" onClick={() => setFailingId(task.id)}>
-                Не вышло
-              </button>
+              {timeLeft !== null && (
+                <span className="timer-text">
+                  {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
+                </span>
+              )}
             </div>
           )}
 
@@ -82,13 +118,18 @@ export default function TaskList() {
                   <option key={k} value={k}>{v.label}</option>
                 ))}
               </select>
+              <textarea
+                className="input"
+                placeholder="Заметка: что пошло не так? (необязательно)"
+                value={note}
+                onChange={e => setNote(e.target.value)}
+                rows={2}
+              />
               <div className="task-actions">
                 <button className="btn btn-danger" onClick={() => markFailed(task)} disabled={!reason}>
                   Сохранить (-стамина)
                 </button>
-                <button className="btn" onClick={() => setFailingId(null)}>
-                  Отмена
-                </button>
+                <button className="btn" onClick={() => setFailingId(null)}>Отмена</button>
               </div>
             </div>
           )}
@@ -96,7 +137,12 @@ export default function TaskList() {
           {task.status === 'failed' && (
             <div className="task-fail-reason">
               Причина: {FAILURE_REASONS[task.failureReason]?.label || task.failureReason}
+              {task.note ? ` · Заметка: ${task.note}` : ''}
             </div>
+          )}
+
+          {task.status === 'done' && task.note && (
+            <div className="task-note">Заметка: {task.note}</div>
           )}
 
           <button className="btn btn-ghost task-delete" onClick={() => deleteTask(task.id)}>

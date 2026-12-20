@@ -34,6 +34,17 @@ ChartJS.register(
 const chartTextColor = '#9aa0ae'
 const chartGridColor = '#2a2e37'
 
+const TYPE_COLORS = {
+  deep_work: '#6366f1',
+  admin: '#f59e0b',
+  communication: '#10b981',
+  learning: '#3b82f6',
+  creative: '#ec4899',
+  routine: '#8b5cf6',
+  research: '#06b6d4',
+  decision: '#f43f5e'
+}
+
 export default function Retrospective() {
   const tasks = useLiveQuery(() => db.tasks.toArray(), []) || []
   const hero = useLiveQuery(() => db.hero.get(1), [])
@@ -42,7 +53,6 @@ export default function Retrospective() {
   const failed = tasks.filter(t => t.status === 'failed')
   const planned = tasks.filter(t => t.status === 'planned')
 
-  // 1. Кольцевая диаграмма статусов
   const statusData = {
     labels: ['Выполнено', 'Провалено', 'В плане'],
     datasets: [
@@ -66,7 +76,6 @@ export default function Retrospective() {
     }
   }
 
-  // 2. Причины провалов
   const reasonCounts = {}
   failed.forEach(t => {
     reasonCounts[t.failureReason] = (reasonCounts[t.failureReason] || 0) + 1
@@ -102,7 +111,6 @@ export default function Retrospective() {
     }
   }
 
-  // 3. Провалы по типам
   const typeCounts = {}
   failed.forEach(t => {
     typeCounts[t.taskType] = (typeCounts[t.taskType] || 0) + 1
@@ -122,16 +130,11 @@ export default function Retrospective() {
     ]
   }
 
-  // 4. Оценка vs Факт
   const scatterPoints = done
     .filter(t => t.estimatedMinutes && t.actualMinutes)
     .map(t => ({ x: Number(t.estimatedMinutes), y: Number(t.actualMinutes) }))
 
-  const maxVal = Math.max(
-    60,
-    ...scatterPoints.flatMap(p => [p.x, p.y]),
-    1
-  ) * 1.1
+  const maxVal = Math.max(60, ...scatterPoints.flatMap(p => [p.x, p.y]), 1) * 1.1
 
   const scatterData = {
     datasets: [
@@ -177,7 +180,6 @@ export default function Retrospective() {
     }
   }
 
-  // 5. Радар героя
   const statsSafe = hero?.stats || { intellect: 1, discipline: 1, agility: 1 }
 
   const radarData = {
@@ -215,15 +217,15 @@ export default function Retrospective() {
     }
   }
 
-  // 6. Активность за 7 дней
+  // 7 дней
   const last7 = []
   for (let i = 6; i >= 0; i--) {
     const d = new Date()
     d.setDate(d.getDate() - i)
-    const iso = d.toISOString().slice(0, 10)
-    const label = d.toLocaleDateString('ru-RU', { weekday: 'short' })
-    const count = done.filter(t => (t.createdAt || '').slice(0, 10) === iso).length
-    last7.push({ label, count })
+    last7.push({
+      iso: d.toISOString().slice(0, 10),
+      label: d.toLocaleDateString('ru-RU', { weekday: 'short' })
+    })
   }
 
   const activityData = {
@@ -231,7 +233,7 @@ export default function Retrospective() {
     datasets: [
       {
         label: 'Выполнено',
-        data: last7.map(x => x.count),
+        data: last7.map(x => done.filter(t => (t.createdAt || '').slice(0, 10) === x.iso).length),
         backgroundColor: 'rgba(99, 102, 241, 0.65)',
         borderColor: '#6366f1',
         borderWidth: 1,
@@ -239,6 +241,46 @@ export default function Retrospective() {
         maxBarThickness: 32
       }
     ]
+  }
+
+  // Stacked bar по типам за 7 дней
+  const allTypes = Object.keys(TASK_TYPES)
+  const stackedDatasets = allTypes.map(type => ({
+    label: TASK_TYPES[type],
+    data: last7.map(x =>
+      done.filter(
+        t => (t.createdAt || '').slice(0, 10) === x.iso && t.taskType === type
+      ).length
+    ),
+    backgroundColor: TYPE_COLORS[type] || '#6366f1',
+    borderRadius: 4,
+    stack: 'tasks'
+  }))
+
+  const stackedData = {
+    labels: last7.map(x => x.label),
+    datasets: stackedDatasets
+  }
+
+  const stackedOptions = {
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: chartTextColor, usePointStyle: true, boxWidth: 10 }
+      }
+    },
+    scales: {
+      x: {
+        stacked: true,
+        ticks: { color: chartTextColor },
+        grid: { display: false }
+      },
+      y: {
+        stacked: true,
+        ticks: { color: chartTextColor, stepSize: 1 },
+        grid: { color: chartGridColor }
+      }
+    }
   }
 
   const completionRate = tasks.length
@@ -289,6 +331,13 @@ export default function Retrospective() {
           {scatterPoints.length === 0
             ? <p className="chart-empty">Нет выполненных задач с оценкой</p>
             : <Scatter data={scatterData} options={scatterOptions} />}
+        </div>
+
+        <div className="chart-card chart-wide">
+          <h3>Выполнено по типам за 7 дней</h3>
+          {done.length === 0
+            ? <p className="chart-empty">Нет выполненных задач</p>
+            : <Bar data={stackedData} options={stackedOptions} />}
         </div>
 
         <div className="chart-card chart-wide">

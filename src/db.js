@@ -2,18 +2,11 @@ import Dexie from 'dexie'
 
 export const db = new Dexie('TaskAnalyticsDB')
 
-db.version(1).stores({
-  tasks: '++id, status, horizon, taskType, failureReason, dueDate, createdAt'
-})
-
-// Хранилище для RPG-персонажа
-export const db = new Dexie('TaskAnalyticsDB')
 db.version(2).stores({
   tasks: '++id, status, horizon, taskType, failureReason, dueDate, createdAt',
   hero: 'id'
 })
 
-// Инициализация героя по умолчанию
 export async function initHero() {
   const hero = await db.hero.get(1)
   if (!hero) {
@@ -32,7 +25,6 @@ export async function initHero() {
   }
 }
 
-// Награда за выполнение задачи
 export async function rewardHero(task) {
   const hero = await db.hero.get(1)
   if (!hero) return
@@ -46,21 +38,18 @@ export async function rewardHero(task) {
   let level = hero.level
   let xpNext = hero.xpNext
 
-  // Повышение уровня
   while (xp >= xpNext) {
     xp -= xpNext
     level += 1
     xpNext = Math.round(xpNext * 1.4)
   }
 
-  // Бонусы к статам в зависимости от типа задачи
   const stats = { ...hero.stats }
   if (task.taskType === 'deep_work' || task.taskType === 'research') stats.intellect += statGain
   else if (task.taskType === 'admin' || task.taskType === 'routine') stats.discipline += statGain
   else if (task.taskType === 'communication' || task.taskType === 'creative') stats.agility += statGain
   else stats.intellect += 1
 
-  // Шанс дропа предмета (30%)
   const inventory = [...hero.inventory]
   const drops = ['☕ Кофе', '⚡ Энергетик', '📜 Свиток мудрости', '🛡 Амулет фокуса', '💎 Кристалл времени']
   if (Math.random() < 0.3) {
@@ -68,12 +57,9 @@ export async function rewardHero(task) {
     inventory.push({ name: item, date: new Date().toISOString() })
   }
 
-  // Стрик
   const today = new Date().toISOString().slice(0, 10)
   let streak = hero.streak
-  if (hero.lastActiveDate !== today) {
-    streak += 1
-  }
+  if (hero.lastActiveDate !== today) streak += 1
 
   await db.hero.update(1, {
     level,
@@ -87,7 +73,6 @@ export async function rewardHero(task) {
   })
 }
 
-// Штраф за провал
 export async function punishHero() {
   const hero = await db.hero.get(1)
   if (!hero) return

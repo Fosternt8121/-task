@@ -7,19 +7,45 @@ export default function App() {
   const [tab, setTab] = useState('tasks')
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: 16, fontFamily: 'system-ui' }}>
-      <h1>Task Analytics</h1>
-      <nav style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <button onClick={() => setTab('tasks')} disabled={tab === 'tasks'}>Задачи</button>
-        <button onClick={() => setTab('retro')} disabled={tab === 'retro'}>Ретроспектива</button>
+    <div className="app-container">
+      <header className="app-header">
+        <div>
+          <h1>Task Analytics</h1>
+          <p className="app-subtitle">Планируй. Анализируй. Расти.</p>
+        </div>
+        <div className="app-date">
+          {new Date().toLocaleDateString('ru-RU', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          })}
+        </div>
+      </header>
+
+      <nav className="app-nav">
+        <button
+          className={`nav-btn ${tab === 'tasks' ? 'active' : ''}`}
+          onClick={() => setTab('tasks')}
+        >
+          Задачи
+        </button>
+        <button
+          className={`nav-btn ${tab === 'retro' ? 'active' : ''}`}
+          onClick={() => setTab('retro')}
+        >
+          Ретроспектива
+        </button>
       </nav>
-      {tab === 'tasks' && (
-        <>
-          <TaskForm />
-          <TaskList />
-        </>
-      )}
-      {tab === 'retro' && <Retrospective />}
+
+      <main className="app-main">
+        {tab === 'tasks' && (
+          <>
+            <TaskForm />
+            <TaskList />
+          </>
+        )}
+        {tab === 'retro' && <Retrospective />}
+      </main>
     </div>
   )
 }

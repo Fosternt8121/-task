@@ -67,6 +67,8 @@ export async function initHero() {
       monthlyBoss: null
     })
   }
+  await ensureDailyQuests()
+  await ensureMonthlyBoss()
 }
 
 export async function ensureDailyQuests() {

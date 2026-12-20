@@ -3,7 +3,7 @@ import { playLevelUp, playAchievement } from './sounds'
 
 export const db = new Dexie('TaskAnalyticsDB')
 
-db.version(3).stores({
+db.version(4).stores({
   tasks: '++id, status, horizon, taskType, failureReason, dueDate, createdAt',
   hero: 'id'
 })
@@ -23,37 +23,59 @@ export function getTitle(level) {
 }
 
 export const ACHIEVEMENTS = [
-  // Базовые
   { code: 'first_step', label: 'Первый шаг', desc: 'Закрыть первую задачу' },
   { code: 'first_fail', label: 'Первый провал', desc: 'Зафиксировать первый провал с причиной' },
   { code: 'streak_3', label: '3 дня подряд', desc: 'Стрик 3 дня' },
   { code: 'streak_7', label: '7 дней подряд', desc: 'Стрик 7 дней' },
   { code: 'streak_14', label: '2 недели без срыва', desc: 'Стрик 14 дней' },
   { code: 'streak_30', label: 'Месяц дисциплины', desc: 'Стрик 30 дней' },
-
-  // Количество
   { code: 'done_10', label: 'Разогрев', desc: '10 выполненных задач' },
   { code: 'done_50', label: 'Трудоголик', desc: '50 выполненных задач' },
   { code: 'done_100', label: 'Центурион', desc: '100 выполненных задач' },
   { code: 'done_500', label: 'Машина', desc: '500 выполненных задач' },
-
-  // Аналитика и точность
   { code: 'honest_10', label: 'Честный', desc: '10 провалов с указанной причиной' },
   { code: 'accurate_1', label: 'Точный расчёт', desc: 'Оценка и факт совпали (разница ≤10%)' },
   { code: 'accurate_10', label: 'Снайпер времени', desc: '10 точных оценок подряд' },
   { code: 'self_critic', label: 'Самокритик', desc: '5 провалов «Переоценил силы»' },
-
-  // Прокачка и боссы
   { code: 'level_5', label: 'Пятый уровень', desc: 'Достичь 5 уровня' },
   { code: 'level_10', label: 'Десятка', desc: 'Достичь 10 уровня' },
   { code: 'level_20', label: 'Двадцатка', desc: 'Достичь 20 уровня' },
   { code: 'boss_slain', label: 'Убийца боссов', desc: 'Победить босса месяца' },
   { code: 'boss_slain_3', label: 'Легендарный охотник', desc: 'Победить 3 боссов' },
-
-  // Разное
   { code: 'collector_5', label: 'Коллекционер', desc: 'Собрать 5 предметов' },
   { code: 'week_goal', label: 'Целеустремлённый', desc: 'Закрыть недельную цель' },
-  { code: 'deep_20', label: 'Глубокий мыслитель', desc: '20 глубоких задач' }
+  { code: 'deep_20', label: 'Глубокий мыслитель', desc: '20 глубоких задач' },
+  { code: 'no_fail_7', label: 'Чистая неделя', desc: '7 дней без провалов' },
+  { code: 'challenge_done', label: 'Испытание пройдено', desc: 'Выполнить вызов недели' }
+]
+
+export const SHOP_ITEMS = [
+  { id: 'shield', name: '🛡 Щит стрика', desc: 'Защищает от сброса один день', cost: 100 },
+  { id: 'double_xp', name: '⚡ Двойной XP', desc: '+100% опыта на 24 часа', cost: 150 },
+  { id: 'reroll', name: '🎲 Реролл квестов', desc: 'Заменить ежедневные квесты', cost: 50 },
+  { id: 'focus', name: '🎧 Фокус-режим', desc: 'Скрыть всё, кроме 3 задач', cost: 80 }
+]
+
+export const SKILL_TREE = {
+  intellect: [
+    { id: 'deep_analysis', name: 'Глубокий анализ', desc: '+10% XP за research', cost: 1 },
+    { id: 'fast_learn', name: 'Быстрое обучение', desc: 'Больше XP за learning', cost: 2 }
+  ],
+  discipline: [
+    { id: 'iron_streak', name: 'Железный стрик', desc: 'Щит на 1 пропуск', cost: 2 },
+    { id: 'planner', name: 'Планировщик', desc: '+50 XP за недельную цель', cost: 1 }
+  ],
+  agility: [
+    { id: 'multitask', name: 'Многозадачность', desc: '2 задачи параллельно', cost: 2 },
+    { id: 'communicator', name: 'Коммуникатор', desc: '+10% XP за meetings', cost: 1 }
+  ]
+}
+
+const CHALLENGES = [
+  { id: 'ch_deep_3', label: 'Сделай 3 глубокие задачи за 2 дня', type: 'deep_work', target: 3, reward: 150 },
+  { id: 'ch_admin_5', label: 'Закрой 5 админ-задач', type: 'admin', target: 5, reward: 120 },
+  { id: 'ch_nofail', label: 'Проведи день без провалов', type: 'nofail', target: 1, reward: 100 },
+  { id: 'ch_any_10', label: 'Закрой 10 любых задач', type: 'any', target: 10, reward: 180 }
 ]
 
 function todayKey() {
@@ -72,6 +94,12 @@ function monthKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
+export function pushEvent(hero, text, type = 'info') {
+  const events = Array.isArray(hero.events) ? [...hero.events] : []
+  events.unshift({ text, type, date: new Date().toISOString() })
+  return events.slice(0, 50)
+}
+
 export async function initHero() {
   const hero = await db.hero.get(1)
   if (!hero) {
@@ -83,21 +111,32 @@ export async function initHero() {
       xpNext: 100,
       stamina: 100,
       maxStamina: 100,
+      coins: 0,
       stats: { intellect: 1, discipline: 1, agility: 1 },
+      skills: [],
       inventory: [],
       streak: 0,
+      noFailStreak: 0,
       lastActiveDate: null,
       lastLoginDate: null,
+      lastNoFailDate: null,
       achievements: [],
       dailyQuests: null,
       weeklyGoal: null,
       monthlyBoss: null,
       bossesDefeated: 0,
-      accurateStreak: 0
+      accurateStreak: 0,
+      events: [],
+      shop: { shield: false, doubleXpUntil: null, focusMode: false },
+      challenge: null,
+      tomorrowPlan: [],
+      checkIn: { morning: null, evening: null },
+      pomodoro: { cycles: 0 }
     })
   }
   await ensureDailyQuests()
   await ensureMonthlyBoss()
+  await ensureWeeklyChallenge()
   await dailyLoginBonus()
 }
 
@@ -123,7 +162,8 @@ export async function dailyLoginBonus() {
     level,
     title: getTitle(level),
     xpNext,
-    lastLoginDate: today
+    lastLoginDate: today,
+    events: pushEvent(hero, 'Ежедневный вход: +15 XP', 'xp')
   })
 }
 
@@ -169,11 +209,26 @@ export async function ensureMonthlyBoss() {
   })
 }
 
+export async function ensureWeeklyChallenge() {
+  const hero = await db.hero.get(1)
+  if (!hero) return
+  const wk = weekKey()
+  if (hero.challenge?.week === wk) return
+
+  const ch = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)]
+  await db.hero.update(1, {
+    challenge: { week: wk, ...ch, progress: 0, done: false }
+  })
+}
+
 export async function addAchievement(code) {
   const hero = await db.hero.get(1)
   if (!hero) return
   if (!hero.achievements.includes(code)) {
-    await db.hero.update(1, { achievements: [...hero.achievements, code] })
+    await db.hero.update(1, {
+      achievements: [...hero.achievements, code],
+      events: pushEvent(hero, `Достижение: ${code}`, 'achievement')
+    })
     playAchievement()
   }
 }
@@ -181,13 +236,24 @@ export async function addAchievement(code) {
 export async function rewardHero(task) {
   await ensureDailyQuests()
   await ensureMonthlyBoss()
+  await ensureWeeklyChallenge()
   const hero = await db.hero.get(1)
   if (!hero) return
 
-  const hours = Math.max(0.5, (task.estimatedMinutes || 30) / 60)
-  const xpGain = Math.round(20 + hours * 15)
+  let hours = Math.max(0.5, (task.estimatedMinutes || 30) / 60)
+  let xpGain = Math.round(20 + hours * 15)
   const statGain = Math.max(1, Math.round(hours * 2))
   const staminaCost = Math.round(hours * 10)
+
+  // Магазин: двойной XP
+  if (hero.shop?.doubleXpUntil && new Date(hero.shop.doubleXpUntil) > new Date()) {
+    xpGain *= 2
+  }
+
+  // Навыки
+  if (hero.skills?.includes('deep_analysis') && task.taskType === 'research') xpGain = Math.round(xpGain * 1.1)
+  if (hero.skills?.includes('fast_learn') && task.taskType === 'learning') xpGain = Math.round(xpGain * 1.15)
+  if (hero.skills?.includes('communicator') && task.taskType === 'meetings') xpGain = Math.round(xpGain * 1.1)
 
   let xp = hero.xp + xpGain
   let level = hero.level
@@ -202,31 +268,12 @@ export async function rewardHero(task) {
 
   const stats = { ...hero.stats }
   if (
-    task.taskType === 'deep_work' ||
-    task.taskType === 'research' ||
-    task.taskType === 'learning' ||
-    task.taskType === 'analytics' ||
-    task.taskType === 'planning'
-  ) {
-    stats.intellect += statGain
-  } else if (
-    task.taskType === 'admin' ||
-    task.taskType === 'routine' ||
-    task.taskType === 'email' ||
-    task.taskType === 'finance' ||
-    task.taskType === 'errands'
-  ) {
-    stats.discipline += statGain
-  } else if (
-    task.taskType === 'communication' ||
-    task.taskType === 'creative' ||
-    task.taskType === 'design' ||
-    task.taskType === 'meetings'
-  ) {
-    stats.agility += statGain
-  } else {
-    stats.intellect += 1
-  }
+    ['deep_work', 'research', 'learning', 'analytics', 'planning'].includes(task.taskType)
+  ) stats.intellect += statGain
+  else if (
+    ['admin', 'routine', 'email', 'finance', 'errands'].includes(task.taskType)
+  ) stats.discipline += statGain
+  else stats.agility += statGain
 
   const inventory = [...hero.inventory]
   const drops = ['☕ Кофе', '⚡ Энергетик', '📜 Свиток мудрости', '🛡 Амулет фокуса', '💎 Кристалл времени']
@@ -238,6 +285,14 @@ export async function rewardHero(task) {
   let streak = hero.streak
   if (hero.lastActiveDate !== today) streak += 1
 
+  // Дни без провалов
+  let noFailStreak = hero.noFailStreak || 0
+  if (hero.lastNoFailDate !== today) {
+    noFailStreak += 1
+    hero.lastNoFailDate = today
+  }
+
+  // Квесты
   const quests = hero.dailyQuests ? JSON.parse(JSON.stringify(hero.dailyQuests)) : null
   if (quests) {
     quests.items = quests.items.map(q => {
@@ -255,16 +310,18 @@ export async function rewardHero(task) {
     })
   }
 
+  // Недельная цель
   const weeklyGoal = hero.weeklyGoal ? { ...hero.weeklyGoal } : null
   if (weeklyGoal && weeklyGoal.week === weekKey()) {
     weeklyGoal.progress = (weeklyGoal.progress || 0) + 1
     if (weeklyGoal.progress >= weeklyGoal.target && !weeklyGoal.done) {
       weeklyGoal.done = true
-      xp += 100
+      xp += hero.skills?.includes('planner') ? 150 : 100
       await addAchievement('week_goal')
     }
   }
 
+  // Босс
   let monthlyBoss = hero.monthlyBoss ? JSON.parse(JSON.stringify(hero.monthlyBoss)) : null
   let bossesDefeated = hero.bossesDefeated || 0
   if (monthlyBoss && !monthlyBoss.defeated) {
@@ -281,6 +338,25 @@ export async function rewardHero(task) {
     }
   }
 
+  // Вызов недели
+  let challenge = hero.challenge ? JSON.parse(JSON.stringify(hero.challenge)) : null
+  if (challenge && !challenge.done) {
+    if (challenge.type === 'any' || challenge.type === task.taskType) {
+      challenge.progress = (challenge.progress || 0) + 1
+      if (challenge.progress >= challenge.target) {
+        challenge.done = true
+        xp += challenge.reward
+        await addAchievement('challenge_done')
+      }
+    }
+  }
+
+  // Монеты
+  const coins = (hero.coins || 0) + Math.round(xpGain / 5)
+
+  // События
+  const events = pushEvent(hero, `Закрыта задача «${task.title}» (+${xpGain} XP)`, 'done')
+
   await db.hero.update(1, {
     level,
     title: getTitle(level),
@@ -290,19 +366,24 @@ export async function rewardHero(task) {
     inventory,
     stamina: Math.max(0, hero.stamina - staminaCost + 20),
     streak,
+    noFailStreak,
+    lastNoFailDate: hero.lastNoFailDate,
     lastActiveDate: today,
     dailyQuests: quests,
     weeklyGoal,
     monthlyBoss,
-    bossesDefeated
+    bossesDefeated,
+    challenge,
+    coins,
+    events
   })
 
-  // Достижения
   if (hero.achievements.length === 0) await addAchievement('first_step')
   if (streak >= 3) await addAchievement('streak_3')
   if (streak >= 7) await addAchievement('streak_7')
   if (streak >= 14) await addAchievement('streak_14')
   if (streak >= 30) await addAchievement('streak_30')
+  if (noFailStreak >= 7) await addAchievement('no_fail_7')
 
   if (task.estimatedMinutes && task.actualMinutes) {
     const diff = Math.abs(task.estimatedMinutes - task.actualMinutes)
@@ -335,7 +416,7 @@ export async function rewardHero(task) {
   if (deepCount >= 20) await addAchievement('deep_20')
 }
 
-export async function punishHero(reasonCode) {
+export async function punishHero(reasonCode, taskTitle) {
   const hero = await db.hero.get(1)
   if (!hero) return
 
@@ -347,10 +428,67 @@ export async function punishHero(reasonCode) {
     if (over >= 5) await addAchievement('self_critic')
   }
 
+  let streak = hero.streak
+  const shop = { ...(hero.shop || {}) }
+
+  if (shop.shield) {
+    shop.shield = false
+    await db.hero.update(1, { shop })
+  } else {
+    streak = 0
+  }
+
   await db.hero.update(1, {
     stamina: Math.max(0, hero.stamina - 15),
-    streak: 0
+    streak,
+    noFailStreak: 0,
+    events: pushEvent(hero, `Провал: «${taskTitle || 'задача'}» (${reasonCode})`, 'fail')
   })
+}
+
+export async function buyItem(itemId) {
+  const hero = await db.hero.get(1)
+  if (!hero) return false
+  const item = SHOP_ITEMS.find(i => i.id === itemId)
+  if (!item) return false
+  if ((hero.coins || 0) < item.cost) return false
+
+  const shop = { ...(hero.shop || {}) }
+  if (itemId === 'shield') shop.shield = true
+  if (itemId === 'double_xp') {
+    const d = new Date()
+    d.setDate(d.getDate() + 1)
+    shop.doubleXpUntil = d.toISOString()
+  }
+  if (itemId === 'focus') shop.focusMode = true
+
+  await db.hero.update(1, {
+    coins: hero.coins - item.cost,
+    shop,
+    events: pushEvent(hero, `Куплено: ${item.name}`, 'shop')
+  })
+
+  if (itemId === 'reroll') {
+    await db.hero.update(1, { dailyQuests: null })
+    await ensureDailyQuests()
+  }
+
+  return true
+}
+
+export async function learnSkill(branch, skillId, cost) {
+  const hero = await db.hero.get(1)
+  if (!hero) return false
+  const stat = hero.stats[branch] || 0
+  if (stat < cost) return false
+  if (hero.skills?.includes(skillId)) return false
+
+  await db.hero.update(1, {
+    stats: { ...hero.stats, [branch]: stat - cost },
+    skills: [...(hero.skills || []), skillId],
+    events: pushEvent(hero, `Изучен навык: ${skillId}`, 'skill')
+  })
+  return true
 }
 
 export async function addTask(task) {

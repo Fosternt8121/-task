@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, initHero, getTitle } from './db'
+import useReminders from './useReminders'
 import Advice from './components/Advice'
 import DailyQuests from './components/DailyQuests'
 import Achievements from './components/Achievements'
 import WeeklyGoal from './components/WeeklyGoal'
 import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
+import Archive from './components/Archive'
 import Retrospective from './components/Retrospective'
 
 export default function App() {
@@ -17,6 +19,8 @@ export default function App() {
   useEffect(() => {
     initHero()
   }, [])
+
+  useReminders()
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -102,6 +106,12 @@ export default function App() {
           Задачи
         </button>
         <button
+          className={`tab ${tab === 'archive' ? 'tab-active' : ''}`}
+          onClick={() => setTab('archive')}
+        >
+          Архив
+        </button>
+        <button
           className={`tab ${tab === 'retro' ? 'tab-active' : ''}`}
           onClick={() => setTab('retro')}
         >
@@ -120,6 +130,7 @@ export default function App() {
             <Achievements />
           </>
         )}
+        {tab === 'archive' && <Archive />}
         {tab === 'retro' && <Retrospective />}
       </main>
     </div>

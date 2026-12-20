@@ -6,7 +6,7 @@ import Advice from './components/Advice'
 import DailyQuests from './components/DailyQuests'
 import Achievements from './components/Achievements'
 import WeeklyGoal from './components/WeeklyGoal'
-import MonthlyBoss from './components/MonthlyBoss'
+import BossPanel from './components/BossPanel'
 import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
 import Archive from './components/Archive'
@@ -86,74 +86,4 @@ export default function App() {
               <span>{hero.xp} / {hero.xpNext} XP</span>
             </div>
             <div className="bar">
-              <div className="bar-fill bar-xp" style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }} />
-            </div>
-          </div>
-
-          <div className="bar-wrap">
-            <div className="bar-label">
-              <span>Стамина</span>
-              <span>{hero.stamina} / {hero.maxStamina}</span>
-            </div>
-            <div className="bar">
-              <div className="bar-fill bar-stamina" style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }} />
-            </div>
-          </div>
-
-          <div className="hero-extra">
-            <span>🛡 Дней без провалов: {hero.noFailStreak || 0}</span>
-            {hero.shop?.shield && <span>🛡 Щит активен</span>}
-            {hero.shop?.doubleXpUntil && new Date(hero.shop.doubleXpUntil) > new Date() && <span>⚡ x2 XP</span>}
-          </div>
-
-          {hero.inventory.length > 0 && (
-            <div className="inventory">
-              <span className="inv-label">Инвентарь:</span>
-              {hero.inventory.slice(-5).map((item, i) => (
-                <span key={i} className="inv-item" title={item.name}>{item.name}</span>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      <nav className="tabs">
-        <button className={`tab ${tab === 'tasks' ? 'tab-active' : ''}`} onClick={() => setTab('tasks')}>Задачи</button>
-        <button className={`tab ${tab === 'archive' ? 'tab-active' : ''}`} onClick={() => setTab('archive')}>Архив</button>
-        <button className={`tab ${tab === 'retro' ? 'tab-active' : ''}`} onClick={() => setTab('retro')}>Аналитика</button>
-        <button className={`tab ${tab === 'shop' ? 'tab-active' : ''}`} onClick={() => setTab('shop')}>Магазин</button>
-        <button className={`tab ${tab === 'skills' ? 'tab-active' : ''}`} onClick={() => setTab('skills')}>Навыки</button>
-        <button className={`tab ${tab === 'chronicle' ? 'tab-active' : ''}`} onClick={() => setTab('chronicle')}>Хроника</button>
-      </nav>
-
-      <main className="content">
-        {tab === 'tasks' && (
-          <>
-            <CheckIn />
-            <Advice />
-            <DailyQuests />
-            <WeeklyChallenge />
-            <MonthlyBoss />
-            <WeeklyGoal />
-            <TomorrowPlan />
-            <Pomodoro />
-            <TaskForm />
-            <TaskList />
-            <div className="export-row">
-              <ExportButton />
-              <CalendarExport />
-            </div>
-            <Achievements />
-          </>
-        )}
-        {tab === 'archive' && <Archive />}
-        {tab === 'retro' && <Retrospective />}
-        {tab === 'shop' && <Shop />}
-        {tab === 'skills' && <SkillTree />}
-        {tab === 'chronicle' && <Chronicle />}
-      </main>
-
-      {focus && <FocusMode onClose={() => setFocus(false)} />}
-    </div>
-  )
-}
+              <div className="bar-fill bar

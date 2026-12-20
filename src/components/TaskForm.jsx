@@ -32,28 +32,17 @@ export default function TaskForm() {
         value={title}
         onChange={e => setTitle(e.target.value)}
       />
-
       <div className="form-row">
-        <select
-          className="input"
-          value={horizon}
-          onChange={e => setHorizon(e.target.value)}
-        >
+        <select className="input" value={horizon} onChange={e => setHorizon(e.target.value)}>
           {Object.entries(HORIZONS).map(([k, v]) => (
             <option key={k} value={k}>{v}</option>
           ))}
         </select>
-
-        <select
-          className="input"
-          value={taskType}
-          onChange={e => setTaskType(e.target.value)}
-        >
+        <select className="input" value={taskType} onChange={e => setTaskType(e.target.value)}>
           {Object.entries(TASK_TYPES).map(([k, v]) => (
             <option key={k} value={k}>{v}</option>
           ))}
         </select>
-
         <input
           className="input input-min"
           type="number"
@@ -62,7 +51,6 @@ export default function TaskForm() {
           onChange={e => setEstimatedMinutes(e.target.value)}
           placeholder="Мин"
         />
-
         <input
           className="input input-date"
           type="date"
@@ -70,10 +58,7 @@ export default function TaskForm() {
           onChange={e => setDueDate(e.target.value)}
         />
       </div>
-
-      <button className="btn btn-primary" type="submit">
-        Добавить задачу
-      </button>
+      <button className="btn btn-primary" type="submit">Добавить задачу</button>
     </form>
   )
 }

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, initHero } from './db'
+import { db, initHero, getTitle } from './db'
 import Advice from './components/Advice'
+import DailyQuests from './components/DailyQuests'
+import Achievements from './components/Achievements'
+import WeeklyGoal from './components/WeeklyGoal'
 import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
 import Retrospective from './components/Retrospective'
@@ -30,6 +33,7 @@ export default function App() {
         <section className="hero-card">
           <div className="hero-top">
             <div className="hero-level">LVL {hero.level}</div>
+            <div className="hero-title">{getTitle(hero.level)}</div>
             <div className="hero-stats">
               <span title="Интеллект">🧠 {hero.stats.intellect}</span>
               <span title="Дисциплина">⚔️ {hero.stats.discipline}</span>
@@ -44,10 +48,7 @@ export default function App() {
               <span>{hero.xp} / {hero.xpNext} XP</span>
             </div>
             <div className="bar">
-              <div
-                className="bar-fill bar-xp"
-                style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }}
-              />
+              <div className="bar-fill bar-xp" style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }} />
             </div>
           </div>
 
@@ -57,10 +58,7 @@ export default function App() {
               <span>{hero.stamina} / {hero.maxStamina}</span>
             </div>
             <div className="bar">
-              <div
-                className="bar-fill bar-stamina"
-                style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }}
-              />
+              <div className="bar-fill bar-stamina" style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }} />
             </div>
           </div>
 
@@ -94,8 +92,11 @@ export default function App() {
         {tab === 'tasks' && (
           <>
             <Advice />
+            <DailyQuests />
+            <WeeklyGoal />
             <TaskForm />
             <TaskList />
+            <Achievements />
           </>
         )}
         {tab === 'retro' && <Retrospective />}

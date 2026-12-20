@@ -3,6 +3,12 @@ import { useState, useEffect } from 'react'
 import { db, updateTask, deleteTask, rewardHero, punishHero } from '../db'
 import { FAILURE_REASONS, HORIZONS, TASK_TYPES } from '../constants'
 import { playDone, playFail } from '../sounds'
+import CustomSelect from './CustomSelect'
+
+const reasonOptions = Object.entries(FAILURE_REASONS).map(([value, v]) => ({
+  value,
+  label: v.label
+}))
 
 export default function TaskList() {
   const tasks = useLiveQuery(() => db.tasks.reverse().toArray(), []) || []
@@ -115,12 +121,12 @@ export default function TaskList() {
 
           {failingId === task.id && (
             <div className="fail-box">
-              <select className="input" value={reason} onChange={e => setReason(e.target.value)}>
-                <option value="">— выбери причину —</option>
-                {Object.entries(FAILURE_REASONS).map(([k, v]) => (
-                  <option key={k} value={k}>{v.label}</option>
-                ))}
-              </select>
+              <CustomSelect
+                value={reason}
+                onChange={setReason}
+                options={reasonOptions}
+                placeholder="— выбери причину —"
+              />
               <textarea
                 className="input"
                 placeholder="Заметка: что пошло не так? (необязательно)"

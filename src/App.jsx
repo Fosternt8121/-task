@@ -1,74 +1,140 @@
-/* ===== Monthly Boss ===== */
-.boss-card {
-  background: var(--surface);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  border-radius: var(--radius);
-  padding: 18px 20px;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 20px rgba(239, 68, 68, 0.1);
-}
+import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, initHero, getTitle } from './db'
+import useReminders from './useReminders'
+import Advice from './components/Advice'
+import DailyQuests from './components/DailyQuests'
+import Achievements from './components/Achievements'
+import WeeklyGoal from './components/WeeklyGoal'
+import MonthlyBoss from './components/MonthlyBoss'
+import TaskForm from './components/TaskForm'
+import TaskList from './components/TaskList'
+import Archive from './components/Archive'
+import Retrospective from './components/Retrospective'
 
-.boss-defeated {
-  border-color: rgba(16, 185, 129, 0.45);
-  box-shadow: 0 4px 20px rgba(16, 185, 129, 0.12);
-}
+export default function App() {
+  const [tab, setTab] = useState('tasks')
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark')
+  const hero = useLiveQuery(() => db.hero.get(1), [])
 
-.boss-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+  useEffect(() => {
+    initHero()
+  }, [])
 
-.boss-title {
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #f87171;
-  letter-spacing: 0.5px;
-}
+  useReminders()
 
-.boss-defeated .boss-title {
-  color: #34d399;
-}
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('theme', theme)
+  }, [theme])
 
-.boss-name {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text);
-}
+  return (
+    <div className="app">
+      <header className="header">
+        <div className="header-text">
+          <h1>Hero Log</h1>
+          <p>Твоя жизнь — это RPG. Прокачивай себя.</p>
+        </div>
+        <div className="header-actions">
+          <button
+            className="btn btn-ghost"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            title="Переключить тему"
+          >
+            {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
+          <span className="date-chip">
+            {new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+          </span>
+        </div>
+      </header>
 
-.boss-desc {
-  font-size: 13px;
-  color: var(--text-dim);
-  margin-bottom: 12px;
-}
+      {hero && (
+        <section className="hero-card">
+          <div className="hero-top">
+            <div className="hero-level">LVL {hero.level}</div>
+            <div className="hero-title">{getTitle(hero.level)}</div>
+            <div className="hero-stats">
+              <span title="Интеллект">🧠 {hero.stats.intellect}</span>
+              <span title="Дисциплина">⚔️ {hero.stats.discipline}</span>
+              <span title="Ловкость">⚡ {hero.stats.agility}</span>
+            </div>
+            <div className="hero-streak">🔥 {hero.streak} дн.</div>
+          </div>
 
-.boss-hp-bar {
-  height: 10px;
-  background: var(--surface-hover);
-  border-radius: 99px;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
+          <div className="bar-wrap">
+            <div className="bar-label">
+              <span>Опыт</span>
+              <span>{hero.xp} / {hero.xpNext} XP</span>
+            </div>
+            <div className="bar">
+              <div
+                className="bar-fill bar-xp"
+                style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }}
+              />
+            </div>
+          </div>
 
-.boss-hp-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #ef4444, #f97316);
-  border-radius: 99px;
-  transition: width 0.4s ease;
-}
+          <div className="bar-wrap">
+            <div className="bar-label">
+              <span>Стамина</span>
+              <span>{hero.stamina} / {hero.maxStamina}</span>
+            </div>
+            <div className="bar">
+              <div
+                className="bar-fill bar-stamina"
+                style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }}
+              />
+            </div>
+          </div>
 
-.boss-defeated .boss-hp-fill {
-  background: linear-gradient(90deg, #10b981, #34d399);
-}
+          {hero.inventory.length > 0 && (
+            <div className="inventory">
+              <span className="inv-label">Инвентарь:</span>
+              {hero.inventory.slice(-5).map((item, i) => (
+                <span key={i} className="inv-item" title={item.name}>{item.name}</span>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
-.boss-footer {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--text-dim);
-  font-weight: 600;
+      <nav className="tabs">
+        <button
+          className={`tab ${tab === 'tasks' ? 'tab-active' : ''}`}
+          onClick={() => setTab('tasks')}
+        >
+          Задачи
+        </button>
+        <button
+          className={`tab ${tab === 'archive' ? 'tab-active' : ''}`}
+          onClick={() => setTab('archive')}
+        >
+          Архив
+        </button>
+        <button
+          className={`tab ${tab === 'retro' ? 'tab-active' : ''}`}
+          onClick={() => setTab('retro')}
+        >
+          Аналитика
+        </button>
+      </nav>
+
+      <main className="content">
+        {tab === 'tasks' && (
+          <>
+            <Advice />
+            <DailyQuests />
+            <MonthlyBoss />
+            <WeeklyGoal />
+            <TaskForm />
+            <TaskList />
+            <Achievements />
+          </>
+        )}
+        {tab === 'archive' && <Archive />}
+        {tab === 'retro' && <Retrospective />}
+      </main>
+    </div>
+  )
 }

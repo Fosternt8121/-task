@@ -11,11 +11,17 @@ import Retrospective from './components/Retrospective'
 
 export default function App() {
   const [tab, setTab] = useState('tasks')
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark')
   const hero = useLiveQuery(() => db.hero.get(1), [])
 
   useEffect(() => {
     initHero()
   }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('theme', theme)
+  }, [theme])
 
   return (
     <div className="app">
@@ -24,9 +30,18 @@ export default function App() {
           <h1>Hero Log</h1>
           <p>Твоя жизнь — это RPG. Прокачивай себя.</p>
         </div>
-        <span className="date-chip">
-          {new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
-        </span>
+        <div className="header-actions">
+          <button
+            className="btn btn-ghost"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            title="Переключить тему"
+          >
+            {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
+          <span className="date-chip">
+            {new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+          </span>
+        </div>
       </header>
 
       {hero && (

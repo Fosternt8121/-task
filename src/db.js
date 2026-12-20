@@ -100,8 +100,11 @@ export async function ensureMonthlyBoss() {
 
   const bosses = [
     { id: 'boss_deep', name: 'Повелитель Глубины', desc: 'Выполни 12 глубоких задач', target: 12, type: 'deep_work', hp: 12, reward: 300 },
-    { id: 'boss_admin', name: 'Бюрократ', desc: 'Закрой 10 административных задач', target: 10, type: 'admin', hp: 10, reward: 250 },
+    { id: 'boss_code', name: 'Демон Багов', desc: 'Закрой 10 задач разработки', target: 10, type: 'coding', hp: 10, reward: 280 },
+    { id: 'boss_design', name: 'Архитектор Хаоса', desc: 'Сделай 8 дизайн-задач', target: 8, type: 'design', hp: 8, reward: 260 },
     { id: 'boss_learn', name: 'Хранитель Знаний', desc: 'Выполни 8 учебных задач', target: 8, type: 'learning', hp: 8, reward: 280 },
+    { id: 'boss_admin', name: 'Бюрократ', desc: 'Закрой 10 административных задач', target: 10, type: 'admin', hp: 10, reward: 250 },
+    { id: 'boss_health', name: 'Страж Здоровья', desc: 'Выполни 10 задач по здоровью', target: 10, type: 'health', hp: 10, reward: 300 },
     { id: 'boss_any', name: 'Жнец Хаоса', desc: 'Закрой 25 любых задач', target: 25, type: 'any', hp: 25, reward: 400 }
   ]
   const boss = bosses[Math.floor(Math.random() * bosses.length)]
@@ -142,10 +145,32 @@ export async function rewardHero(task) {
   }
 
   const stats = { ...hero.stats }
-  if (task.taskType === 'deep_work' || task.taskType === 'research') stats.intellect += statGain
-  else if (task.taskType === 'admin' || task.taskType === 'routine') stats.discipline += statGain
-  else if (task.taskType === 'communication' || task.taskType === 'creative') stats.agility += statGain
-  else stats.intellect += 1
+  if (
+    task.taskType === 'deep_work' ||
+    task.taskType === 'research' ||
+    task.taskType === 'learning' ||
+    task.taskType === 'analytics' ||
+    task.taskType === 'planning'
+  ) {
+    stats.intellect += statGain
+  } else if (
+    task.taskType === 'admin' ||
+    task.taskType === 'routine' ||
+    task.taskType === 'email' ||
+    task.taskType === 'finance' ||
+    task.taskType === 'errands'
+  ) {
+    stats.discipline += statGain
+  } else if (
+    task.taskType === 'communication' ||
+    task.taskType === 'creative' ||
+    task.taskType === 'design' ||
+    task.taskType === 'meetings'
+  ) {
+    stats.agility += statGain
+  } else {
+    stats.intellect += 1
+  }
 
   const inventory = [...hero.inventory]
   const drops = ['☕ Кофе', '⚡ Энергетик', '📜 Свиток мудрости', '🛡 Амулет фокуса', '💎 Кристалл времени']

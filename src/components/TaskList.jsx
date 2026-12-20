@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, useEffect } from 'react'
 import { db, updateTask, deleteTask, rewardHero, punishHero } from '../db'
 import { FAILURE_REASONS, HORIZONS, TASK_TYPES } from '../constants'
+import { playDone, playFail } from '../sounds'
 
 export default function TaskList() {
   const tasks = useLiveQuery(() => db.tasks.reverse().toArray(), []) || []
@@ -38,6 +39,7 @@ export default function TaskList() {
   }
 
   async function markDone(task) {
+    playDone()
     await updateTask(task.id, {
       status: 'done',
       actualMinutes: actualMinutes ? Number(actualMinutes) : task.estimatedMinutes,
@@ -50,6 +52,7 @@ export default function TaskList() {
 
   async function markFailed(task) {
     if (!reason) return
+    playFail()
     await updateTask(task.id, {
       status: 'failed',
       failureReason: reason,

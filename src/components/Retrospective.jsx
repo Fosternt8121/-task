@@ -8,6 +8,7 @@ import {
   LinearScale,
   BarElement,
   PointElement,
+  LineElement,
   ArcElement,
   RadialLinearScale,
   Filler,
@@ -21,6 +22,7 @@ ChartJS.register(
   LinearScale,
   BarElement,
   PointElement,
+  LineElement,
   ArcElement,
   RadialLinearScale,
   Filler,
@@ -40,6 +42,7 @@ export default function Retrospective() {
   const failed = tasks.filter(t => t.status === 'failed')
   const planned = tasks.filter(t => t.status === 'planned')
 
+  // 1. Кольцевая диаграмма статусов
   const statusData = {
     labels: ['Выполнено', 'Провалено', 'В плане'],
     datasets: [
@@ -63,6 +66,7 @@ export default function Retrospective() {
     }
   }
 
+  // 2. Причины провалов
   const reasonCounts = {}
   failed.forEach(t => {
     reasonCounts[t.failureReason] = (reasonCounts[t.failureReason] || 0) + 1
@@ -98,6 +102,7 @@ export default function Retrospective() {
     }
   }
 
+  // 3. Провалы по типам
   const typeCounts = {}
   failed.forEach(t => {
     typeCounts[t.taskType] = (typeCounts[t.taskType] || 0) + 1
@@ -117,6 +122,7 @@ export default function Retrospective() {
     ]
   }
 
+  // 4. Оценка vs Факт
   const scatterPoints = done
     .filter(t => t.estimatedMinutes && t.actualMinutes)
     .map(t => ({ x: Number(t.estimatedMinutes), y: Number(t.actualMinutes) }))
@@ -171,6 +177,7 @@ export default function Retrospective() {
     }
   }
 
+  // 5. Радар героя
   const statsSafe = hero?.stats || { intellect: 1, discipline: 1, agility: 1 }
 
   const radarData = {
@@ -208,6 +215,7 @@ export default function Retrospective() {
     }
   }
 
+  // 6. Активность за 7 дней
   const last7 = []
   for (let i = 6; i >= 0; i--) {
     const d = new Date()

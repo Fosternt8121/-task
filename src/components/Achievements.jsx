@@ -3,11 +3,27 @@ import { db, ACHIEVEMENTS } from '../db'
 
 const ICONS = {
   first_step: '👣',
+  first_fail: '💥',
+  streak_3: '🔥',
   streak_7: '🔥',
+  streak_14: '🔥',
+  streak_30: '🏆',
+  done_10: '🚀',
+  done_50: '💪',
+  done_100: '💯',
+  done_500: '🤖',
   honest_10: '🎯',
-  accurate: '🎯',
-  hardworker: '💪',
-  self_critic: '🪞'
+  accurate_1: '🎯',
+  accurate_10: '🛡',
+  self_critic: '🪞',
+  level_5: '⭐',
+  level_10: '🌟',
+  level_20: '✨',
+  boss_slain: '⚔️',
+  boss_slain_3: '🗡️',
+  collector_5: '🎒',
+  week_goal: '📅',
+  deep_20: '🧠'
 }
 
 export default function Achievements() {
@@ -16,7 +32,7 @@ export default function Achievements() {
 
   return (
     <section className="achievements-card">
-      <div className="achievements-title">🏆 Достижения</div>
+      <div className="achievements-title">🏆 Достижения ({unlocked.length} / {ACHIEVEMENTS.length})</div>
       <div className="achievements-grid">
         {ACHIEVEMENTS.map(a => {
           const isUnlocked = unlocked.includes(a.code)

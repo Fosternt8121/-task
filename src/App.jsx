@@ -1,43 +1,83 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, initHero } from './db'
 import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
 import Retrospective from './components/Retrospective'
 
 export default function App() {
   const [tab, setTab] = useState('tasks')
+  const hero = useLiveQuery(() => db.hero.get(1), [])
+
+  useEffect(() => {
+    initHero()
+  }, [])
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <div>
-          <h1>Task Analytics</h1>
-          <p className="app-subtitle">Планируй. Анализируй. Расти.</p>
+    <div className="app">
+      <header className="header">
+        <div className="header-text">
+          <h1>Hero Log</h1>
+          <p>Твоя жизнь — это RPG. Прокачивай себя.</p>
         </div>
-        <div className="app-date">
-          {new Date().toLocaleDateString('ru-RU', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-          })}
-        </div>
+        <span className="date-chip">
+          {new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+        </span>
       </header>
 
-      <nav className="app-nav">
-        <button
-          className={`nav-btn ${tab === 'tasks' ? 'active' : ''}`}
-          onClick={() => setTab('tasks')}
-        >
+      {hero && (
+        <section className="hero-card">
+          <div className="hero-top">
+            <div className="hero-level">LVL {hero.level}</div>
+            <div className="hero-stats">
+              <span title="Интеллект">🧠 {hero.stats.intellect}</span>
+              <span title="Дисциплина">⚔️ {hero.stats.discipline}</span>
+              <span title="Ловкость">⚡ {hero.stats.agility}</span>
+            </div>
+            <div className="hero-streak">🔥 {hero.streak} дн.</div>
+          </div>
+
+          <div className="bar-wrap">
+            <div className="bar-label">
+              <span>Опыт</span>
+              <span>{hero.xp} / {hero.xpNext} XP</span>
+            </div>
+            <div className="bar">
+              <div className="bar-fill bar-xp" style={{ width: `${Math.min(100, (hero.xp / hero.xpNext) * 100)}%` }} />
+            </div>
+          </div>
+
+          <div className="bar-wrap">
+            <div className="bar-label">
+              <span>Стамина</span>
+              <span>{hero.stamina} / {hero.maxStamina}</span>
+            </div>
+            <div className="bar">
+              <div className="bar-fill bar-stamina" style={{ width: `${Math.min(100, (hero.stamina / hero.maxStamina) * 100)}%` }} />
+            </div>
+          </div>
+
+          {hero.inventory.length > 0 && (
+            <div className="inventory">
+              <span className="inv-label">Инвентарь:</span>
+              {hero.inventory.slice(-5).map((item, i) => (
+                <span key={i} className="inv-item" title={item.name}>{item.name}</span>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <nav className="tabs">
+        <button className={`tab ${tab === 'tasks' ? 'tab-active' : ''}`} onClick={() => setTab('tasks')}>
           Задачи
         </button>
-        <button
-          className={`nav-btn ${tab === 'retro' ? 'active' : ''}`}
-          onClick={() => setTab('retro')}
-        >
-          Ретроспектива
+        <button className={`tab ${tab === 'retro' ? 'tab-active' : ''}`} onClick={() => setTab('retro')}>
+          Аналитика
         </button>
       </nav>
 
-      <main className="app-main">
+      <main className="content">
         {tab === 'tasks' && (
           <>
             <TaskForm />

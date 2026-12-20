@@ -14,7 +14,8 @@ export const TITLES = [
   { min: 10, name: 'Практик' },
   { min: 15, name: 'Мастер фокуса' },
   { min: 20, name: 'Архитектор времени' },
-  { min: 30, name: 'Легенда' }
+  { min: 30, name: 'Легенда' },
+  { min: 50, name: 'Бессмертный' }
 ]
 
 export function getTitle(level) {
@@ -22,12 +23,37 @@ export function getTitle(level) {
 }
 
 export const ACHIEVEMENTS = [
+  // Базовые
   { code: 'first_step', label: 'Первый шаг', desc: 'Закрыть первую задачу' },
+  { code: 'first_fail', label: 'Первый провал', desc: 'Зафиксировать первый провал с причиной' },
+  { code: 'streak_3', label: '3 дня подряд', desc: 'Стрик 3 дня' },
   { code: 'streak_7', label: '7 дней подряд', desc: 'Стрик 7 дней' },
+  { code: 'streak_14', label: '2 недели без срыва', desc: 'Стрик 14 дней' },
+  { code: 'streak_30', label: 'Месяц дисциплины', desc: 'Стрик 30 дней' },
+
+  // Количество
+  { code: 'done_10', label: 'Разогрев', desc: '10 выполненных задач' },
+  { code: 'done_50', label: 'Трудоголик', desc: '50 выполненных задач' },
+  { code: 'done_100', label: 'Центурион', desc: '100 выполненных задач' },
+  { code: 'done_500', label: 'Машина', desc: '500 выполненных задач' },
+
+  // Аналитика и точность
   { code: 'honest_10', label: 'Честный', desc: '10 провалов с указанной причиной' },
-  { code: 'accurate', label: 'Точный расчёт', desc: 'Оценка и факт совпали (разница ≤10%)' },
-  { code: 'hardworker', label: 'Трудоголик', desc: '50 выполненных задач' },
-  { code: 'self_critic', label: 'Самокритик', desc: '5 провалов «Переоценил силы»' }
+  { code: 'accurate_1', label: 'Точный расчёт', desc: 'Оценка и факт совпали (разница ≤10%)' },
+  { code: 'accurate_10', label: 'Снайпер времени', desc: '10 точных оценок подряд' },
+  { code: 'self_critic', label: 'Самокритик', desc: '5 провалов «Переоценил силы»' },
+
+  // Прокачка и боссы
+  { code: 'level_5', label: 'Пятый уровень', desc: 'Достичь 5 уровня' },
+  { code: 'level_10', label: 'Десятка', desc: 'Достичь 10 уровня' },
+  { code: 'level_20', label: 'Двадцатка', desc: 'Достичь 20 уровня' },
+  { code: 'boss_slain', label: 'Убийца боссов', desc: 'Победить босса месяца' },
+  { code: 'boss_slain_3', label: 'Легендарный охотник', desc: 'Победить 3 боссов' },
+
+  // Разное
+  { code: 'collector_5', label: 'Коллекционер', desc: 'Собрать 5 предметов' },
+  { code: 'week_goal', label: 'Целеустремлённый', desc: 'Закрыть недельную цель' },
+  { code: 'deep_20', label: 'Глубокий мыслитель', desc: '20 глубоких задач' }
 ]
 
 function todayKey() {
@@ -61,14 +87,44 @@ export async function initHero() {
       inventory: [],
       streak: 0,
       lastActiveDate: null,
+      lastLoginDate: null,
       achievements: [],
       dailyQuests: null,
       weeklyGoal: null,
-      monthlyBoss: null
+      monthlyBoss: null,
+      bossesDefeated: 0,
+      accurateStreak: 0
     })
   }
   await ensureDailyQuests()
   await ensureMonthlyBoss()
+  await dailyLoginBonus()
+}
+
+export async function dailyLoginBonus() {
+  const hero = await db.hero.get(1)
+  if (!hero) return
+  const today = todayKey()
+  if (hero.lastLoginDate === today) return
+
+  let xp = hero.xp + 15
+  let level = hero.level
+  let xpNext = hero.xpNext
+
+  while (xp >= xpNext) {
+    xp -= xpNext
+    level += 1
+    xpNext = Math.round(xpNext * 1.4)
+    playLevelUp()
+  }
+
+  await db.hero.update(1, {
+    xp,
+    level,
+    title: getTitle(level),
+    xpNext,
+    lastLoginDate: today
+  })
 }
 
 export async function ensureDailyQuests() {
@@ -202,16 +258,25 @@ export async function rewardHero(task) {
   const weeklyGoal = hero.weeklyGoal ? { ...hero.weeklyGoal } : null
   if (weeklyGoal && weeklyGoal.week === weekKey()) {
     weeklyGoal.progress = (weeklyGoal.progress || 0) + 1
+    if (weeklyGoal.progress >= weeklyGoal.target && !weeklyGoal.done) {
+      weeklyGoal.done = true
+      xp += 100
+      await addAchievement('week_goal')
+    }
   }
 
   let monthlyBoss = hero.monthlyBoss ? JSON.parse(JSON.stringify(hero.monthlyBoss)) : null
+  let bossesDefeated = hero.bossesDefeated || 0
   if (monthlyBoss && !monthlyBoss.defeated) {
     if (monthlyBoss.type === 'any' || monthlyBoss.type === task.taskType) {
       monthlyBoss.progress = (monthlyBoss.progress || 0) + 1
       if (monthlyBoss.progress >= monthlyBoss.target) {
         monthlyBoss.defeated = true
         xp += monthlyBoss.reward
+        bossesDefeated += 1
         playLevelUp()
+        await addAchievement('boss_slain')
+        if (bossesDefeated >= 3) await addAchievement('boss_slain_3')
       }
     }
   }
@@ -228,17 +293,46 @@ export async function rewardHero(task) {
     lastActiveDate: today,
     dailyQuests: quests,
     weeklyGoal,
-    monthlyBoss
+    monthlyBoss,
+    bossesDefeated
   })
 
+  // Достижения
   if (hero.achievements.length === 0) await addAchievement('first_step')
+  if (streak >= 3) await addAchievement('streak_3')
   if (streak >= 7) await addAchievement('streak_7')
+  if (streak >= 14) await addAchievement('streak_14')
+  if (streak >= 30) await addAchievement('streak_30')
+
   if (task.estimatedMinutes && task.actualMinutes) {
     const diff = Math.abs(task.estimatedMinutes - task.actualMinutes)
-    if (diff <= task.estimatedMinutes * 0.1) await addAchievement('accurate')
+    if (diff <= task.estimatedMinutes * 0.1) {
+      await addAchievement('accurate_1')
+      let accurateStreak = (hero.accurateStreak || 0) + 1
+      if (accurateStreak >= 10) await addAchievement('accurate_10')
+      await db.hero.update(1, { accurateStreak })
+    } else {
+      await db.hero.update(1, { accurateStreak: 0 })
+    }
   }
-  const doneCount = (await db.tasks.where('status').equals('done').count()) + 1
-  if (doneCount >= 50) await addAchievement('hardworker')
+
+  const doneCount = await db.tasks.where('status').equals('done').count()
+  if (doneCount >= 10) await addAchievement('done_10')
+  if (doneCount >= 50) await addAchievement('done_50')
+  if (doneCount >= 100) await addAchievement('done_100')
+  if (doneCount >= 500) await addAchievement('done_500')
+
+  if (level >= 5) await addAchievement('level_5')
+  if (level >= 10) await addAchievement('level_10')
+  if (level >= 20) await addAchievement('level_20')
+
+  if (inventory.length >= 5) await addAchievement('collector_5')
+
+  const deepCount = await db.tasks
+    .where('status').equals('done')
+    .filter(t => t.taskType === 'deep_work')
+    .count()
+  if (deepCount >= 20) await addAchievement('deep_20')
 }
 
 export async function punishHero(reasonCode) {
@@ -246,6 +340,7 @@ export async function punishHero(reasonCode) {
   if (!hero) return
 
   const failedCount = await db.tasks.where('status').equals('failed').count()
+  if (failedCount === 1) await addAchievement('first_fail')
   if (failedCount >= 10) await addAchievement('honest_10')
   if (reasonCode === 'overestimated') {
     const over = await db.tasks.where('failureReason').equals('overestimated').count()
